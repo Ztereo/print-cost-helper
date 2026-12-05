@@ -1,0 +1,19 @@
+{
+  "domain": "print_cost",
+  "name": "Print Cost",
+  "categories": [
+    "helpers.calculate_value",
+    "computers_network.printers",
+    "energy.meters_monitoring"
+  ],
+  "codeowners": [
+    "@Ztereo"
+  ],
+  "config_flow": true,
+  "documentation": "https://github.com/Ztereo/print-cost-helper",
+  "integration_type": "helper",
+  "iot_class": "local_push",
+  "issue_tracker": "https://github.com/Ztereo/print-cost-helper/issues",
+  "requirements": [],
+  "version": "0.2.1"
+}

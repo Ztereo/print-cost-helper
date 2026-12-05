@@ -1,0 +1,144 @@
+{
+  "title": "Print Cost",
+  "config": {
+    "step": {
+      "user": {
+        "title": "Print Cost",
+        "description": "Your printer integration must expose a separate print-job filament weight entity in grams or kilograms. A general printer/status entity cannot be used for print weight. Prusa setups without a compatible print-job weight entity are not supported. Choose an electricity price entity and currency for this printer. EUR is the default. The entity must provide hourly or quarter-hourly prices, currency and price units. Enter your filament price in the selected currency. If the electricity source uses another currency, enter a manual exchange rate (selected currency per ONE source currency unit). You can add a smart plug later in integration options; total print costs remain unknown until then.",
+        "data": {
+          "name": "Name",
+          "currency": "Currency",
+          "status_entity": "Bambu: Print status",
+          "weight_entity": "Bambu: Print weight",
+          "price_entity": "Electricity price entity",
+          "task_entity": "Bambu: Task name (optional)",
+          "energy_entity": "Smart plug: cumulative energy (optional for now)",
+          "filament_price_kg": "Filament price per kg (in the selected currency)",
+          "exchange_rate": "Exchange rate: selected currency per 1 source currency unit (if different)"
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Enter a name.",
+      "entity_missing": "This entity does not exist. Select an existing sensor.",
+      "invalid_price": "Enter a valid, nonnegative filament price.",
+      "invalid_price_schedule": "Select an electricity price entity with a timestamped price schedule, currency and prices per Wh/kWh/MWh.",
+      "invalid_energy": "Select cumulative energy in Wh, kWh or MWh with a valid reading. Watts are not accepted.",
+      "invalid_status": "Select the Bambu Print status sensor with raw states such as running, pause and finish.",
+      "invalid_weight": "Select an entity reporting the print job's filament weight in g or kg. A general printer/status entity cannot be used for print weight.",
+      "invalid_currency": "Select a supported currency.",
+      "exchange_rate_required": "The electricity price entity uses a different currency. Enter selected currency per 1 source currency unit, or select the same currency as the source.",
+      "invalid_exchange_rate": "Enter a finite exchange rate greater than zero.",
+      "duplicate_entity": "Select a different entity for each field.",
+      "print_in_progress": "Wait until the print ends and the next energy report arrives before changing settings.",
+      "already_configured": "This printer is already configured."
+    },
+    "abort": {
+      "already_configured": "This printer is already configured."
+    }
+  },
+  "options": {
+    "step": {
+      "init": {
+        "title": "Print Cost",
+        "description": "Your printer integration must expose a separate print-job filament weight entity in grams or kilograms. A general printer/status entity cannot be used for print weight. Prusa setups without a compatible print-job weight entity are not supported. Choose an electricity price entity and currency for this printer. EUR is the default. The entity must provide hourly or quarter-hourly prices, currency and price units. Enter your filament price in the selected currency. If the electricity source uses another currency, enter a manual exchange rate (selected currency per ONE source currency unit). You can add a smart plug later in integration options; total print costs remain unknown until then.",
+        "data": {
+          "name": "Name",
+          "currency": "Currency",
+          "status_entity": "Bambu: Print status",
+          "weight_entity": "Bambu: Print weight",
+          "price_entity": "Electricity price entity",
+          "task_entity": "Bambu: Task name (optional)",
+          "energy_entity": "Smart plug: cumulative energy (optional for now)",
+          "filament_price_kg": "Filament price per kg (in the selected currency)",
+          "exchange_rate": "Exchange rate: selected currency per 1 source currency unit (if different)"
+        }
+      }
+    },
+    "error": {
+      "invalid_name": "Enter a name.",
+      "entity_missing": "This entity does not exist. Select an existing sensor.",
+      "invalid_price": "Enter a valid, nonnegative filament price.",
+      "invalid_price_schedule": "Select an electricity price entity with a timestamped price schedule, currency and prices per Wh/kWh/MWh.",
+      "invalid_energy": "Select cumulative energy in Wh, kWh or MWh with a valid reading. Watts are not accepted.",
+      "invalid_status": "Select the Bambu Print status sensor with raw states such as running, pause and finish.",
+      "invalid_weight": "Select an entity reporting the print job's filament weight in g or kg. A general printer/status entity cannot be used for print weight.",
+      "invalid_currency": "Select a supported currency.",
+      "exchange_rate_required": "The electricity price entity uses a different currency. Enter selected currency per 1 source currency unit, or select the same currency as the source.",
+      "invalid_exchange_rate": "Enter a finite exchange rate greater than zero.",
+      "duplicate_entity": "Select a different entity for each field.",
+      "print_in_progress": "Wait until the print ends and the next energy report arrives before changing settings.",
+      "already_configured": "This printer is already configured."
+    }
+  },
+  "entity": {
+    "sensor": {
+      "current_total": {
+        "name": "Current cost estimate"
+      },
+      "current_electricity": {
+        "name": "Current print electricity cost"
+      },
+      "current_filament": {
+        "name": "Current print filament cost"
+      },
+      "current_energy": {
+        "name": "Current print energy"
+      },
+      "last_total": {
+        "name": "Last print cost"
+      },
+      "last_electricity": {
+        "name": "Last print electricity cost"
+      },
+      "last_filament": {
+        "name": "Last print filament cost"
+      },
+      "last_energy": {
+        "name": "Last print energy"
+      },
+      "tracking_status": {
+        "name": "Tracking status",
+        "state": {
+          "waiting_for_energy_sensor": "Waiting for energy sensor",
+          "price_error": "Electricity price data missing",
+          "energy_error": "Energy reading missing",
+          "idle": "No active print",
+          "prepare": "Preparing print",
+          "running": "Printing",
+          "pause": "Print paused",
+          "incomplete": "Incomplete measurements"
+        }
+      }
+    }
+  },
+  "services": {
+    "set_filament_usage": {
+      "name": "Set actual filament usage",
+      "description": "Correct a specific print. Price per kg is always in that print's saved accounting currency.",
+      "fields": {
+        "entry_id": {
+          "name": "Print Cost entry"
+        },
+        "job_id": {
+          "name": "Print ID"
+        },
+        "grams": {
+          "name": "Actual filament in grams"
+        },
+        "price_per_kg": {
+          "name": "Price per kg in the print's saved currency"
+        }
+      }
+    },
+    "get_history": {
+      "name": "Get print history",
+      "description": "Return up to 100 settled prints, any pending prints and the active print. Each print carries its own currency.",
+      "fields": {
+        "entry_id": {
+          "name": "Print Cost entry"
+        }
+      }
+    }
+  }
+}

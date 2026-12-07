@@ -1,6 +1,6 @@
 # Publishing Print Cost
 
-Target repository: **https://github.com/Ztereo/print-cost-helper**. Maintainer: **@Ztereo**. Integration domain: **print_cost**. Version: **0.2.1**.
+Target repository: **https://github.com/Ztereo/print-cost-helper**. Maintainer: **@Ztereo**. Integration domain: **print_cost**. Version: **0.2.2**.
 
 The local package is prepared for this repository. It does not create the repository, upload files, run GitHub Actions or publish anything automatically from your computer.
 
@@ -8,7 +8,7 @@ The local package is prepared for this repository. It does not create the reposi
 
 Create **print-cost-helper** under **Ztereo** as a **public** repository. Do not generate a README, licence or .gitignore during creation; the package includes them.
 
-Extract `print-cost-helper-marketplace-0.2.1.zip`. Upload its **contents** to the repository root, not the ZIP file and not a containing directory. The root must contain:
+Extract `print-cost-helper-marketplace-0.2.2.zip`. Upload its **contents** to the repository root, not the ZIP file and not a containing directory. The root must contain:
 
 ```text
 .github/
@@ -62,7 +62,7 @@ After the checks and relevant acceptance tests pass:
 
 1. Open **Actions → Publish release → Run workflow** on the default branch.
 2. The workflow re-runs all validation. If anything fails, no release is created.
-3. On success, it creates release/tag **0.2.1** from the checked commit and attaches installation/source/repository ZIPs and checksums.
+3. On success, it creates release/tag **0.2.2** from the checked commit and attaches installation/source/repository ZIPs and checksums.
 
 The version in `manifest.json` and the release tag are identical. Running it again with an already existing release fails rather than overwriting that release. Before a future release, update the manifest, changelog and release notes together.
 

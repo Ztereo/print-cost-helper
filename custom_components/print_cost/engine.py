@@ -8,6 +8,10 @@ from typing import Any
 from uuid import uuid4
 
 ZERO = Decimal("0")
+CALCULATION_VERSION = 2
+# Only used when importing ledgers written by the old float-subtraction code.
+# 1e-12 kWh is 3.6 microjoules, below the resolution of the energy sources.
+LEGACY_ROUNDOFF_LIMIT_KWH = Decimal("1e-12")
 ACTIVE = frozenset({"prepare", "running", "pause"})
 TERMINAL = {"finish": "finished", "failed": "failed", "idle": "interrupted"}
 INCOMPLETE = frozenset(
@@ -203,19 +207,23 @@ class Ledger:
                 job.flags.add("meter_reset")
         else:
             delta = value - previous
-            duration = decimal(at - start)
+            # Convert the endpoints before subtraction. Converting differences
+            # after float arithmetic makes adjacent tariff intervals fail to
+            # sum to the full interval by ~1e-14 seconds, inventing unpriced kWh.
+            duration = decimal(at) - decimal(start)
             for job in overlapping:
                 left = max(start, job.started_at)
                 right = min(at, job.ended_at if job.ended_at is not None else at)
-                energy = delta * decimal(right - left) / duration
+                job_seconds = decimal(right) - decimal(left)
+                energy = delta * job_seconds / duration
                 job.energy_kwh += energy
                 priced_seconds = ZERO
                 applicable = [rate for rate in self.rates if rate.start < right and rate.end > left]
                 for rate in applicable:
-                    seconds = decimal(min(right, rate.end) - max(left, rate.start))
+                    seconds = decimal(min(right, rate.end)) - decimal(max(left, rate.start))
                     priced_seconds += seconds
                     job.electricity_cost += delta * seconds / duration * rate.price
-                missing = decimal(right - left) - priced_seconds
+                missing = job_seconds - priced_seconds
                 job.unpriced_kwh += delta * max(missing, ZERO) / duration
                 if delta > ZERO and (left > start or right < at):
                     job.flags.add("job_boundary_interpolated")
@@ -279,6 +287,7 @@ class Ledger:
 
     def dump(self) -> dict[str, Any]:
         return {
+            "calculation_version": CALCULATION_VERSION,
             "active": self.active.dump() if self.active else None,
             "history": [job.dump() for job in self.history],
             "meter_at": self.meter_at,
@@ -294,6 +303,11 @@ class Ledger:
         ledger = cls()
         ledger.active = Job.restore(data["active"]) if data.get("active") else None
         ledger.history = [Job.restore(job) for job in data.get("history", [])]
+        if data.get("calculation_version", 1) < CALCULATION_VERSION:
+            for job in ledger.jobs():
+                if ZERO < job.unpriced_kwh <= LEGACY_ROUNDOFF_LIMIT_KWH:
+                    job.unpriced_kwh = ZERO
+                    job.flags.add("rounding_residual_corrected")
         ledger.meter_at = data.get("meter_at")
         value = data.get("meter_kwh")
         ledger.meter_kwh = None if value is None else decimal(value, nonnegative=True)

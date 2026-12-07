@@ -82,20 +82,27 @@ class PrintCostSensor(BaseSensor):
             self._attr_native_unit_of_measurement = "kWh"
             self._attr_suggested_display_precision = 4
 
+    def _report(self) -> dict[str, Any] | None:
+        # Printer status owns the job boundary. Retain the completed job on the
+        # current display until a new job starts; this does not keep it active.
+        current = self.description.current and self.tracker.ledger.active is not None
+        return self.tracker.report(current)
+
     @property
     def native_unit_of_measurement(self) -> str:
         if self.description.monetary:
-            report = self.tracker.report(self.description.current)
+            report = self._report()
             return report["currency"] if report else self.tracker.currency
         return "kWh"
 
     @property
     def native_value(self) -> float | None:
-        report = self.tracker.report(self.description.current)
+        report = self._report()
         if report is None:
             return None
         if (
             self.description.current
+            and self.tracker.ledger.active is not None
             and self.tracker.energy_error
             and self.description.field == "energy_kwh"
         ):
@@ -103,13 +110,11 @@ class PrintCostSensor(BaseSensor):
         if self.description.field in {"energy_kwh", "electricity_cost"}:
             if self.description.field == "energy_kwh" and set(report["flags"]) & INCOMPLETE:
                 return None
-            if not self.description.current and not report["energy_settled"]:
-                return None
         return report[self.description.field]
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:
-        report = self.tracker.report(self.description.current)
+        report = self._report()
         return {"entry_id": self.tracker.entry.entry_id, **(report or {})}
 
 
@@ -124,6 +129,8 @@ class TrackingStatus(BaseSensor):
         "prepare",
         "running",
         "pause",
+        "finished",
+        "finished_pending_energy",
         "incomplete",
     ]
 
@@ -141,7 +148,14 @@ class TrackingStatus(BaseSensor):
         current = self.tracker.report(True)
         if current and current["quality"] == "incomplete":
             return "incomplete"
-        return current["status"] if current else "idle"
+        if current:
+            return current["status"]
+        last = self.tracker.report(False)
+        if last:
+            if last["cost_status"] == "incomplete":
+                return "incomplete"
+            return "finished" if last["energy_settled"] else "finished_pending_energy"
+        return "idle"
 
     @property
     def extra_state_attributes(self) -> dict[str, Any]:

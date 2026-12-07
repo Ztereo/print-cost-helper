@@ -6,7 +6,7 @@ An experimental Home Assistant custom integration that calculates the cost of in
 
 The interface and documentation are in English. Choose an **electricity price entity** and **accounting currency** during setup. **EUR is the default currency.** There is no hardcoded electricity entity or printer serial number.
 
-Version: **0.2.2**, targeting **Home Assistant 2026.11 or newer**. Maintained by [Ztereo](https://github.com/Ztereo). Prepared for installation from [Ztereo/print-cost-helper](https://github.com/Ztereo/print-cost-helper) in the built-in Marketplace. Public catalogue inclusion is a separate submission. See [validation status](docs/VALIDATION.md) and the [physical-device acceptance checklist](docs/ACCEPTANCE.md).
+Version: **0.2.3**, targeting **Home Assistant 2026.11 or newer**. Maintained by [Ztereo](https://github.com/Ztereo). Prepared for installation from [Ztereo/print-cost-helper](https://github.com/Ztereo/print-cost-helper) in the built-in Marketplace. Public catalogue inclusion is a separate submission. See [validation status](docs/VALIDATION.md) and the [physical-device acceptance checklist](docs/ACCEPTANCE.md).
 
 ## What it does
 
@@ -89,7 +89,9 @@ Example using one accounting currency throughout: 150 g at 20 per kg costs 3.00 
 
 **Measured energy is not the same as perfectly measured cost.** A cumulative meter reports energy for an interval. If a job starts/ends or a tariff changes inside that interval, this integration distributes the delta proportionally by elapsed time, assuming uniform power in that interval. The job is flagged when that happens. It does not charge whole idle intervals to the job, but a sparse interval spanning idle and printing cannot distinguish the actual power profile. Better meter reporting improves this.
 
-The last print remains pending until the meter reports at or after its end. The next reading is split at the job boundary, so later idle time is not charged as a whole to the finished print. If the plug never reports again, the final total remains unknown. Reading an unchanged old state on a timer is not treated as a new measurement.
+**Printer status ends the job.** When the printer reports `finish`, the last calculated cost, electricity, filament and energy values remain visible immediately in both the current and last-print sensors. The current sensors retain this completed job until the printer starts its next job; the last-print sensors remain available during that next job as well. A completed job is no longer active and does not accrue energy from later idle intervals.
+
+If the meter has not yet reported at or after the print's end, the displayed cost is **provisional**: `cost_status: pending_energy`, `energy_settled: false`, and tracking status **Print ended; awaiting final energy reading**. This amount uses the energy measured so far, so it can still change. The next real reading is split at the printer's end timestamp, updates the retained estimate and sets `cost_status: settled` and `energy_settled: true`. If the plug never reports again, the provisional amount remains visible and explicitly pending. Reading an unchanged old state on a timer is not treated as a new measurement. Genuine missing measurements or prices still leave the affected cost unknown.
 
 `Current cost estimate` combines the entire currently reported slicer filament estimate with electricity measured so far. It is neither a forecast of the final electricity cost nor a measurement of filament already extruded. A1/Bambu print weight is a slicer/integration estimate, and may arrive late. Inspect it after a print and correct it if necessary. Include supports, purge and other consumed material when supplying actual grams. This version uses one filament price per print; AMS slots are not priced automatically. Supply a weighted average price for mixed materials if needed.
 
@@ -107,13 +109,15 @@ The integration creates nine sensors. Add them to a standard Entities card using
 | Current print electricity cost | Priced energy attributed to the current job |
 | Current print filament cost | Estimated or supplied grams × saved price/kg |
 | Current print energy | Cumulative measured energy attributed to the current job |
-| Last print cost | Total for the last finished/failed job, if sufficient data exists |
-| Last print electricity cost | Electricity cost after the final energy report |
+| Last print cost | Immediately retained estimate for the last ended job; provisional until energy is settled |
+| Last print electricity cost | Measured electricity charge so far, updated when the final energy report arrives |
 | Last print filament cost | Filament cost for the last job |
-| Last print energy | Energy after the final energy report |
-| Tracking status | Missing source, idle, preparing, printing, paused or incomplete |
+| Last print energy | Measured job energy so far, updated when the final energy report arrives |
+| Tracking status | Missing source, idle, preparing, printing, paused, ended, awaiting final energy or incomplete |
 
-Cost sensor attributes include `entry_id`, `job_id`, `currency`, `source_currency`, `exchange_rate`, `filament_basis`, `flags`, `quality`, `energy_settled`, `known_electricity_cost` and `unpriced_kwh`. No complete history array is copied to every sensor state. There are no `total_increasing` statistics across separate print jobs or currencies.
+Cost sensor attributes include `entry_id`, `job_id`, `currency`, `source_currency`, `exchange_rate`, `filament_basis`, `flags`, `quality`, `cost_status`, `energy_settled`, `known_electricity_cost` and `unpriced_kwh`. No complete history array is copied to every sensor state. There are no `total_increasing` statistics across separate print jobs or currencies.
+
+`cost_status` is `printing`, `pending_energy`, `settled` or `incomplete`. A numeric `total_cost` can be provisional; require `energy_settled: true` before treating an ended job's amount as settled.
 
 Flags:
 

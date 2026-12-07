@@ -245,6 +245,7 @@ class PrintCostTracker:
         if current and self.energy_error:
             report["flags"] = sorted(set(report["flags"]) | {"energy_source_unavailable"})
             report["quality"] = "incomplete"
+            report["cost_status"] = "incomplete"
             report["total_cost"] = report["electricity_cost"] = None
         return report
 

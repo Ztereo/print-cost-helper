@@ -135,8 +135,11 @@ class AdapterTests(unittest.IsolatedAsyncioTestCase):
         tracker = await self.create_tracker()
         self.change("sensor.a1_print_status", "prepare", 10)
         self.change("sensor.plug_energy", 10.1, 110, unit_of_measurement="kWh")
+        running_total = tracker.report(True)["total_cost"]
         self.change("sensor.a1_print_status", "finish", 160)
-        self.assertIsNone(tracker.report(False)["total_cost"])
+        self.assertEqual(tracker.report(False)["total_cost"], running_total)
+        self.assertEqual(tracker.report(False)["cost_status"], "pending_energy")
+        self.assertIsNone(tracker.report(True))
         self.change("sensor.plug_energy", 10.2, 210, unit_of_measurement="kWh")
         report = tracker.report(False)
         self.assertAlmostEqual(report["energy_kwh"], 0.1 * 100 / 110 + 0.05)

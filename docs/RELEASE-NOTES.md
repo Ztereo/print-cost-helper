@@ -1,12 +1,13 @@
-## Print Cost 0.2.2
+## Print Cost 0.2.3
 
-**Update after the current print has finished and the energy meter has reported again.** Keep the existing integration entry; do not remove and re-add it. Reloading or restarting while a print is active still marks its missing monitoring boundaries as incomplete.
+Printer status now ends the job and immediately retains its cost estimate for you to note down.
 
-This release fixes a rounding error that could change a running print to **Incomplete measurements** after an electricity tariff boundary, even though its energy and prices were available. The electricity and total price could then appear as **Unknown**.
+- At `finish`, keep the measured cost, electricity, filament and energy visible in both the current and last-print sensors.
+- Keep the completed job on the current display until the printer starts its next job. Last-print sensors remain available during the next job too.
+- If a final energy reading is still pending, show the provisional amount with `cost_status: pending_energy`, `energy_settled: false` and **Print ended; awaiting final energy reading**.
+- Update the retained amount automatically when the next real energy report arrives. Allocation ends at the printer's end timestamp; whole idle intervals are excluded.
+- Preserve the completed display across a reload. Genuine missing prices or measurement gaps still prevent a complete cost.
 
-- Compute meter, job and tariff durations consistently from decimal timestamp endpoints.
-- Repair microscopic unpriced-energy remainders from older ledgers (at most 1e-12 kWh) on load. Preserve measured energy, known electricity charges and print IDs.
-- Keep real missing price periods incomplete. New ledgers do not use the legacy cleanup tolerance.
-- Add regression tests for this failure, genuine tariff gaps and recovery of saved prints.
+**Install after the current print has ended.** Keep the existing integration entry. Restarting or reloading during a running print still marks its monitoring gap as incomplete.
 
-After updating, an affected completed print with only a legacy rounding remainder can display its cost again. This does not reconstruct genuine missing electricity prices or missing printer-status boundaries.
+A displayed amount can now be provisional. Automations requiring settled costs must check `energy_settled: true` as well as a numeric total, currency and measurement quality.

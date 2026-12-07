@@ -118,16 +118,33 @@ class AccountingTests(unittest.TestCase):
         self.assertEqual(ledger.active.energy_kwh, D("0.05"))
         self.assertIn("job_boundary_interpolated", ledger.active.flags)
 
-    def test_end_boundary_waits_for_next_real_report(self):
+    def test_end_boundary_shows_provisional_cost_until_next_real_report(self):
         ledger = self.ledger()
         ledger.status("running", 0, 200)
         ledger.metadata(grams=10)
         ledger.sample(100, "10.1")
         job = ledger.status("finish", 150, 200)
-        self.assertIsNone(ledger.report(job, 150)["total_cost"])
+        provisional = ledger.report(job, 150)
+        self.assertAlmostEqual(provisional["total_cost"], 2.2)
+        self.assertEqual(provisional["cost_status"], "pending_energy")
+        self.assertFalse(provisional["energy_settled"])
         ledger.sample(200, "10.2")
         self.assertEqual(job.energy_kwh, D("0.15"))
         self.assertAlmostEqual(ledger.report(job, 200)["total_cost"], 2.3)
+        self.assertEqual(ledger.report(job, 200)["cost_status"], "settled")
+
+    def test_provisional_cost_does_not_hide_missing_measurements(self):
+        for flag in engine.INCOMPLETE:
+            with self.subTest(flag=flag):
+                ledger = self.ledger()
+                ledger.status("running", 0, 200)
+                ledger.metadata(grams=10)
+                ledger.sample(100, "10.1")
+                job = ledger.status("finish", 150, 200)
+                job.flags.add(flag)
+                report = ledger.report(job, 150)
+                self.assertIsNone(report["total_cost"])
+                self.assertEqual(report["cost_status"], "incomplete")
 
     def test_no_power_from_gap_between_two_prints(self):
         ledger = self.ledger()

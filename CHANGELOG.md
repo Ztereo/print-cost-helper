@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.2.3 — 2026-12-07
+
+- Use printer status to end a job and immediately retain the measured cost estimate in the current and last-print sensors. The current view starts a new calculation only when the printer starts its next job.
+- Display provisional costs while awaiting a real energy reading after the end, with `cost_status: pending_energy` and a clear tracking status. Update the estimate when that reading arrives, without charging whole idle intervals to the job.
+- Preserve the retained display across a reload after completion. Genuine measurement gaps, missing prices and missing filament remain visible as incomplete data.
+- Add real Home Assistant lifecycle tests for finish, idle, delayed energy, source outages, reload and a subsequent print.
+
+Install after the current print ends. Keep the existing integration entry and ledger.
+
 ## 0.2.2 — 2026-12-07
 
 - Fix microscopic unpriced-energy remainders caused by float subtraction across tariff boundaries. Energy and price durations now use consistent decimal timestamp arithmetic.

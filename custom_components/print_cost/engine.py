@@ -253,8 +253,14 @@ class Ledger:
         electricity = None if incomplete else job.electricity_cost
         filament = job.filament_cost
         total = None
-        if electricity is not None and filament is not None and (job.ended_at is None or settled):
+        if electricity is not None and filament is not None:
             total = electricity + filament
+        if total is None:
+            cost_status = "incomplete"
+        elif job.ended_at is None:
+            cost_status = "printing"
+        else:
+            cost_status = "settled" if settled else "pending_energy"
         return {
             "job_id": job.id,
             "task_name": job.name,
@@ -278,6 +284,7 @@ class Ledger:
             if job.actual_grams is not None
             else "slicer_estimate",
             "energy_settled": settled,
+            "cost_status": cost_status,
             "quality": "incomplete" if incomplete else "estimate",
             "flags": sorted(job.flags),
             "currency": job.currency,

@@ -107,6 +107,8 @@
           "prepare": "Preparing print",
           "running": "Printing",
           "pause": "Print paused",
+          "finished": "Print ended",
+          "finished_pending_energy": "Print ended; awaiting final energy reading",
           "incomplete": "Incomplete measurements"
         }
       }

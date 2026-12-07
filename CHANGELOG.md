@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.2.2 — 2026-12-07
+
+- Fix microscopic unpriced-energy remainders caused by float subtraction across tariff boundaries. Energy and price durations now use consistent decimal timestamp arithmetic.
+- Repair old roundoff remainders up to 1e-12 kWh when loading an existing ledger, preserving job IDs, measured energy and recorded charges. Genuine missing-price energy remains visible.
+- Add regression tests for fractional timestamps, actual tariff gaps and old-ledger recovery.
+
+Update after the current print has finished and the plug has reported at least once after its end. Keep the existing integration entry and ledger.
+
 ## 0.2.1 — 2026-12-05
 
 - Use provider-neutral English wording for electricity price entities throughout setup, options, validation messages and documentation.

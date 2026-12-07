@@ -6,7 +6,7 @@ An experimental Home Assistant custom integration that calculates the cost of in
 
 The interface and documentation are in English. Choose an **electricity price entity** and **accounting currency** during setup. **EUR is the default currency.** There is no hardcoded electricity entity or printer serial number.
 
-Version: **0.2.1**, targeting **Home Assistant 2026.11 or newer**. Maintained by [Ztereo](https://github.com/Ztereo). Prepared for installation from [Ztereo/print-cost-helper](https://github.com/Ztereo/print-cost-helper) in the built-in Marketplace. Public catalogue inclusion is a separate submission. See [validation status](docs/VALIDATION.md) and the [physical-device acceptance checklist](docs/ACCEPTANCE.md).
+Version: **0.2.2**, targeting **Home Assistant 2026.11 or newer**. Maintained by [Ztereo](https://github.com/Ztereo). Prepared for installation from [Ztereo/print-cost-helper](https://github.com/Ztereo/print-cost-helper) in the built-in Marketplace. Public catalogue inclusion is a separate submission. See [validation status](docs/VALIDATION.md) and the [physical-device acceptance checklist](docs/ACCEPTANCE.md).
 
 ## What it does
 
@@ -128,8 +128,11 @@ Flags:
 | `status_gap` | Printer status was lost during a job; total remains unknown |
 | `unconfirmed_end` | An active job returned to idle without an observed finish/failure; total remains unknown |
 | `energy_source_unavailable` | A live energy source is missing; live energy/total is hidden until recovery |
+| `rounding_residual_corrected` | A microscopic pricing remainder from a pre-0.2.2 ledger was repaired while preserving recorded energy and charges |
 
 `quality` is always `estimate` or `incomplete`, never an assertion of exact physical measurement. Missing tariff periods with nonzero energy also make the result incomplete. Already consumed unpriced energy is not retrospectively repriced in this version.
+
+Version 0.2.2 fixes a rounding error at tariff boundaries that could wrongly mark a fully priced job as incomplete. During upgrade, old unpriced remainders of at most `1e-12 kWh` (3.6 microjoules) are treated as legacy numerical noise; larger missing amounts remain incomplete. New ledgers calculate durations consistently from decimal timestamp endpoints, and do not apply that legacy tolerance to new missing price data. Update after an active print has finished and the meter has reported again, to preserve its observed job boundaries.
 
 ## Actions
 

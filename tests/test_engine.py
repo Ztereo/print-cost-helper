@@ -8,6 +8,79 @@ from support import engine
 
 
 class AccountingTests(unittest.TestCase):
+    def test_fractional_meter_timestamps_do_not_invent_unpriced_energy(self):
+        base = 1796670000
+        start = base + 3540.000011
+        end = base + 3660.000017
+        ledger = engine.Ledger()
+        ledger.set_rates(
+            [
+                engine.Rate(base, base + 3600, D("2")),
+                engine.Rate(base + 3600, base + 7200, D("3")),
+            ]
+        )
+        ledger.sample(start, 10)
+        ledger.status("running", start, 110, currency="DKK")
+        ledger.metadata(grams="29.13")
+        ledger.sample(end, "10.01")
+        self.assertEqual(ledger.active.unpriced_kwh, D("0"))
+        self.assertEqual(ledger.report(ledger.active, end)["quality"], "estimate")
+        self.assertIsNotNone(ledger.report(ledger.active, end)["total_cost"])
+
+    def test_fractional_meter_timestamps_keep_real_tariff_gaps_visible(self):
+        base = 1796670000
+        start = base + 3540.000011
+        end = base + 3660.000017
+        ledger = engine.Ledger()
+        ledger.set_rates(
+            [
+                engine.Rate(base, base + 3600, D("2")),
+                engine.Rate(base + 3600.01, base + 7200, D("3")),
+            ]
+        )
+        ledger.sample(start, 10)
+        ledger.status("running", start, 110)
+        ledger.sample(end, "10.01")
+        self.assertGreater(ledger.active.unpriced_kwh, D("0"))
+        self.assertEqual(ledger.report(ledger.active, end)["quality"], "incomplete")
+        self.assertIsNone(ledger.report(ledger.active, end)["electricity_cost"])
+
+    def test_legacy_roundoff_residual_is_repaired_on_restore(self):
+        ledger = self.ledger()
+        ledger.status("running", 0, 110)
+        ledger.metadata(grams="29.13")
+        ledger.sample(10, "10.12")
+        job = ledger.status("finish", 10, 110)
+        stored = ledger.dump()
+        stored.pop("calculation_version", None)
+        stored["history"][0]["unpriced_kwh"] = "3.194300518511559e-19"
+        restored = engine.Ledger.restore(stored)
+        report = restored.report(restored.last, 20)
+        self.assertEqual(restored.last.id, job.id)
+        self.assertEqual(restored.last.energy_kwh, job.energy_kwh)
+        self.assertEqual(restored.last.electricity_cost, job.electricity_cost)
+        self.assertEqual(restored.last.unpriced_kwh, D("0"))
+        self.assertEqual(report["quality"], "estimate")
+        self.assertAlmostEqual(report["total_cost"], 3.4443)
+
+    def test_legacy_real_unpriced_energy_is_not_erased(self):
+        ledger = self.ledger()
+        ledger.status("running", 0, 110)
+        stored = ledger.dump()
+        stored.pop("calculation_version", None)
+        stored["active"]["unpriced_kwh"] = "0.000001"
+        restored = engine.Ledger.restore(stored)
+        self.assertEqual(restored.active.unpriced_kwh, D("0.000001"))
+        self.assertIsNone(restored.report(restored.active, 10)["electricity_cost"])
+
+    def test_current_version_never_erases_real_small_unpriced_energy(self):
+        ledger = self.ledger()
+        ledger.status("running", 0, 110)
+        ledger.active.unpriced_kwh = D("1e-13")
+        restored = engine.Ledger.restore(ledger.dump())
+        self.assertEqual(restored.active.unpriced_kwh, D("1e-13"))
+        self.assertEqual(restored.report(restored.active, 10)["quality"], "incomplete")
+
     def ledger(self, rate="2"):
         ledger = engine.Ledger()
         ledger.set_rates([engine.Rate(0, 100000, D(rate))])
